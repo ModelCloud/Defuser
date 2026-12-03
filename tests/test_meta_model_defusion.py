@@ -10,6 +10,7 @@ from importlib import import_module
 import pytest
 import torch
 
+from decoder_expert_cases import DECODER_EXPERT_CASES
 from defuser import convert_model, replace_fused_blocks
 from defuser.model_registry import MODEL_CONFIG
 
@@ -180,7 +181,13 @@ def _build_model_config(case: dict):
             eoi_token_id=126,
         )
 
-    config = config_cls()
+    if case["model_type"] in {"dots3_note", "dots3_note_text"}:
+        # The released config overrides head widths per layer. Construct an
+        # explicit homogeneous tiny decoder so the structural test can resize it.
+        tiny_text = {"per_layer_config": {}, "num_hidden_layers": 2, "mlp_layer_types": ["sparse", "sparse"]}
+        config = config_cls(text_config=tiny_text) if case["model_type"] == "dots3_note" else config_cls(**tiny_text)
+    else:
+        config = config_cls()
     _mutate_common_config_tree(config)
 
     model_type = case["model_type"]
@@ -1058,6 +1065,21 @@ META_MODEL_CASES = [
         "validator": "dense_split",
     },
 ]
+
+
+for model_type, family, name, experts in DECODER_EXPERT_CASES:
+    family_module = f"transformers.models.{family}"
+    model_module = f"{family_module}.modeling_{family}"
+    META_MODEL_CASES.append({
+        "model_type": model_type,
+        "mode": "convert",
+        "model_module": model_module,
+        "model_class": name + "Model",
+        "config_module": f"{family_module}.configuration_{family}",
+        "config_class": name + "Config",
+        "target_class_paths": (f"{model_module}.{experts}",),
+        "validator": "experts",
+    })
 
 
 def test_meta_model_cases_cover_registered_public_models():
