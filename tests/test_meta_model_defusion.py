@@ -362,7 +362,11 @@ def _validate_defused_module(case: dict, module) -> None:
         assert hasattr(module, "0")
         assert hasattr(getattr(module, "0"), "gate_proj")
         assert not hasattr(module, "gate_up_proj")
-        assert any(hasattr(getattr(module, str(idx)), "identity") for idx in range(module.num_experts))
+        if hasattr(module, "total_experts"):
+            assert any(hasattr(getattr(module, str(idx)), "identity") for idx in range(module.total_experts))
+        else:
+            assert module.num_experts == module.config.n_routed_experts
+            assert not hasattr(module, str(module.num_experts))
         _assert_meta_parameters(getattr(module, "0"))
         return
 
