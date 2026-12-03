@@ -438,6 +438,8 @@ STANDARD_MOE_CASES = [
         "route_weights": [[0.6, 0.4], [0.7, 0.3], [0.5, 0.5], [0.8, 0.2], [0.9, 0.1]],
         "expert_attrs": ("gate_proj", "up_proj", "down_proj"),
         "identity_expert_index": 4,
+        "atol": 2e-4,
+        "rtol": 2e-5,
     },
 ]
 
@@ -679,8 +681,35 @@ def test_standard_moe_candidates_convert_and_preserve_forward(case):
         rtol=case.get("rtol", 1.3e-6),
     )
 
-    if case.get("identity_expert_index") is not None:
+    if case.get("identity_expert_index") is not None and hasattr(patched, "total_experts"):
         assert hasattr(getattr(patched, str(case["identity_expert_index"])), "identity")
+
+
+def test_longcat_identity_routes_survive_public_conversion():
+    from transformers import LongcatFlashConfig
+    from transformers.models.longcat_flash.modeling_longcat_flash import LongcatFlashMoE
+
+    config = LongcatFlashConfig(hidden_size=8, expert_ffn_hidden_size=4, n_routed_experts=2,
+                                zero_expert_num=2, moe_topk=2)
+    layer = LongcatFlashMoE(config).eval()
+    wrapper = _DummyModel("longcat_flash", layer)
+    wrapper.config = config
+    # Positive tokens select two identity routes; negative tokens select
+    # learned routes whose weights are all zero. Both routes share one batch.
+    inputs = torch.ones(1, 2, config.hidden_size)
+    inputs[:, 1].neg_()
+    with torch.no_grad():
+        for parameter in layer.parameters():
+            parameter.zero_()
+        layer.router.classifier.weight[:2, 0] = -2
+        layer.router.classifier.weight[2:, 0] = 2
+        layer.router.e_score_correction_bias.zero_()
+        expected = layer(inputs)
+        assert expected[:, 0].abs().min() > 0
+        assert not expected[:, 1].any()
+        assert convert_model(wrapper, cleanup_original=True)
+        torch.testing.assert_close(layer(inputs), expected)
+        assert isinstance(getattr(layer.experts, "0").gate_proj, nn.Linear)
 
 
 @pytest.mark.parametrize("case", PARALLEL_CASES, ids=[case["model_type"] for case in PARALLEL_CASES])

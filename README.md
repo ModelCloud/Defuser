@@ -53,6 +53,7 @@ Defuser currently supports the following `transformers>=5.3.0` `model_type` valu
 
 | Model type | Defused op performed ⚙️ |
 | --- | --- |
+| `dots3_note`, `dots3_note_text`, `hy_v4`, `hy_v4_vl`, `hy_v4_vl_text`, `inkling_text`, `inkling2`, `inkling2_text`, `inkling2_loop_text`, `minimax_m3_vl_text`, `zaya` | Exposes separate gate, up and down projections for each routed expert in the text decoder. |
 | `glm4_moe` | Replaces `Glm4MoeMoE` with a defused per-expert linear MoE block. |
 | `glm4_moe_lite` | Replaces `Glm4MoeLiteMoE` with a defused per-expert linear MoE block.|
 | `glm4v` | Replaces the fused text MLP with split `gate_proj`, `up_proj`, and `down_proj` layers. Also splits fused checkpoint `mlp.gate_up_proj.weight` into `mlp.gate_proj.weight` + `mlp.up_proj.weight`. |

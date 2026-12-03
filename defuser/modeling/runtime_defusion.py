@@ -192,6 +192,12 @@ def patch_longcat_flash_experts(module: nn.Module) -> bool:
     if getattr(module, "_defuser_longcat_runtime", False):
         return False
 
+    # Newer Transformers routes identity experts in the parent MoE. Its
+    # decorated expert bank contains learned experts only and is converted
+    # by the generic pass that follows runtime patching.
+    if not hasattr(module, "total_experts"):
+        return False
+
     gate_up_proj = getattr(module, "gate_up_proj", None)
     down_proj = getattr(module, "down_proj", None)
     if gate_up_proj is None and down_proj is None and hasattr(module, "0"):
