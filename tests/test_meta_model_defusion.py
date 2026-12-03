@@ -185,7 +185,10 @@ def _build_model_config(case: dict):
         # The released config overrides head widths per layer. Construct an
         # explicit homogeneous tiny decoder so the structural test can resize it.
         tiny_text = {"per_layer_config": {}, "num_hidden_layers": 2, "mlp_layer_types": ["sparse", "sparse"]}
-        config = config_cls(text_config=tiny_text) if case["model_type"] == "dots3_note" else config_cls(**tiny_text)
+        if case["model_type"] == "dots3_note":
+            text_cls = _load(case["config_module"], "Dots3NoteTextConfig")
+            return config_cls(text_config=text_cls(**tiny_text))
+        config = config_cls(**tiny_text)
     else:
         config = config_cls()
     _mutate_common_config_tree(config)

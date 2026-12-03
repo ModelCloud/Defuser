@@ -11,8 +11,6 @@ from decoder_expert_cases import DECODER_EXPERT_CASES
 from defuser import convert_model
 
 
-
-
 @pytest.mark.parametrize(("model_type", "family", "config_prefix", "class_name"), DECODER_EXPERT_CASES)
 def test_public_conversion_preserves_routed_outputs(model_type, family, config_prefix, class_name):
     module = pytest.importorskip(f"transformers.models.{family}.modeling_{family}")
