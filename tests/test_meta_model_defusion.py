@@ -184,7 +184,12 @@ def _build_model_config(case: dict):
     _mutate_common_config_tree(config)
 
     model_type = case["model_type"]
-    if model_type == "dbrx":
+    if model_type in {"beam", "mellum", "axk1"}:
+        config.mlp_layer_types = ["sparse"] * config.num_hidden_layers
+        config.layer_types = ["full_attention"] * config.num_hidden_layers
+        if model_type == "axk1":
+            config.first_k_dense_replace = 0
+    elif model_type == "dbrx":
         config.max_seq_len = 64
         config.resid_pdrop = 0.0
         config.emb_pdrop = 0.0
@@ -364,6 +369,46 @@ def _validate_defused_module(case: dict, module) -> None:
 
 
 META_MODEL_CASES = [
+    {
+        "model_type": "aria_text",
+        "mode": "convert",
+        "model_module": "transformers.models.aria.modeling_aria",
+        "model_class": "AriaTextForCausalLM",
+        "config_module": "transformers.models.aria.configuration_aria",
+        "config_class": "AriaTextConfig",
+        "target_class_paths": ("transformers.models.aria.modeling_aria.AriaExperts",),
+        "validator": "experts",
+    },
+    {
+        "model_type": "axk1",
+        "mode": "convert",
+        "model_module": "transformers.models.axk1.modeling_axk1",
+        "model_class": "AXK1ForCausalLM",
+        "config_module": "transformers.models.axk1.configuration_axk1",
+        "config_class": "AXK1Config",
+        "target_class_paths": ("transformers.models.axk1.modeling_axk1.AXK1Experts",),
+        "validator": "experts",
+    },
+    {
+        "model_type": "beam",
+        "mode": "convert",
+        "model_module": "transformers.models.beam.modeling_beam",
+        "model_class": "BeamForCausalLM",
+        "config_module": "transformers.models.beam.configuration_beam",
+        "config_class": "BeamConfig",
+        "target_class_paths": ("transformers.models.beam.modeling_beam.BeamExperts",),
+        "validator": "experts",
+    },
+    {
+        "model_type": "mellum",
+        "mode": "convert",
+        "model_module": "transformers.models.mellum.modeling_mellum",
+        "model_class": "MellumForCausalLM",
+        "config_module": "transformers.models.mellum.configuration_mellum",
+        "config_class": "MellumConfig",
+        "target_class_paths": ("transformers.models.mellum.modeling_mellum.MellumExperts",),
+        "validator": "experts",
+    },
     {
         "model_type": "afmoe",
         "mode": "convert",
