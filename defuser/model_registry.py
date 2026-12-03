@@ -16,6 +16,10 @@ class PATCH(str, Enum):
 
 
 MODEL_CONFIG = {
+    "aria_text": {"min_transformers_version": "5.25.1"},
+    "axk1": {"min_transformers_version": "5.25.1"},
+    "beam": {"min_transformers_version": "5.25.1"},
+    "mellum": {"min_transformers_version": "5.25.1"},
     "afmoe": {
         "min_transformers_version": MIN_SUPPORTED_TRANSFORMERS_VERSION,
         PATCH.EXPERTS_DEFUSE: [
