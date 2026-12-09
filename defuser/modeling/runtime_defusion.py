@@ -10,7 +10,102 @@ from types import MethodType
 import torch
 from torch import nn
 
-from defuser.modeling.moe_experts_interface import _ExpertContainer, _install_compact_expert_repr
+
+class _ExpertContainer(nn.Module):
+    """Lightweight container for a single expert's projection layers.
+
+    Each expert has its projections (e.g., gate_proj, up_proj, down_proj)
+    as direct attributes. When attached as numbered children of the experts
+    module (e.g., module.add_module("0", container)), PyTorch naturally
+    produces state_dict keys like: {prefix}0.gate_proj.weight
+    which matches the standard checkpoint format without any hooks.
+    """
+
+    pass
+
+
+def _install_compact_expert_repr(module: nn.Module) -> None:
+    """Install compact __repr__ on the module's class.
+
+    Collapses identical _ExpertContainer children into a range display,
+    similar to nn.ModuleList::
+
+        GptOssExperts(
+          (0-63): 64 x _ExpertContainer(
+            (gate_proj): Linear(...)
+            (up_proj): Linear(...)
+            (down_proj): Linear(...)
+          )
+        )
+    """
+    cls = module.__class__
+    if "_compact_expert_repr_installed" in cls.__dict__:
+        return
+
+    _original_repr = cls.__repr__
+
+    def _compact_repr(self):
+        from torch.nn.modules.module import _addindent
+
+        # Separate expert containers from other children
+        expert_items = []
+        other_items = []
+        for key, child in self._modules.items():
+            if isinstance(child, _ExpertContainer):
+                expert_items.append((key, child))
+            else:
+                other_items.append((key, child))
+
+        if not expert_items:
+            return _original_repr(self)
+
+        lines = []
+        extra_repr = self.extra_repr()
+        if extra_repr:
+            lines.extend(extra_repr.split("\n"))
+
+        # Print non-expert children normally
+        for key, child in other_items:
+            mod_str = repr(child)
+            mod_str = _addindent(mod_str, 2)
+            lines.append(f"({key}): {mod_str}")
+
+        # Collapse expert containers into a single range line
+        first_key = expert_items[0][0]
+        last_key = expert_items[-1][0]
+        sample_repr = repr(expert_items[0][1])
+        n = len(expert_items)
+        sample_repr = _addindent(sample_repr, 2)
+        if n > 1:
+            lines.append(f"({first_key}-{last_key}): {n} x {sample_repr}")
+        else:
+            lines.append(f"({first_key}): {sample_repr}")
+
+        main_str = self._get_name() + "("
+        if lines:
+            main_str += "\n  " + "\n  ".join(lines) + "\n"
+        main_str += ")"
+        return main_str
+
+    cls.__repr__ = _compact_repr
+    cls._compact_expert_repr_installed = True
+
+    # Make the module subscriptable and iterable: module[0], module[1], len(module), for e in module
+    if not hasattr(cls, "__getitem__") or "__getitem__" not in cls.__dict__:
+
+        def _getitem(self, idx):
+            return getattr(self, str(idx))
+
+        def _len(self):
+            return self.num_experts
+
+        def _iter(self):
+            for i in range(self.num_experts):
+                yield getattr(self, str(i))
+
+        cls.__getitem__ = _getitem
+        cls.__len__ = _len
+        cls.__iter__ = _iter
 
 
 def _activation_fn(module: nn.Module):
