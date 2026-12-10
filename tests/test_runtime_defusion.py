@@ -6,6 +6,31 @@ import sys
 from textwrap import dedent
 
 
+def test_transformers_integration_reports_missing_extra():
+    script = dedent('''
+        import importlib.abc
+        import sys
+
+        class MissingTransformers(importlib.abc.MetaPathFinder):
+            def find_spec(self, fullname, path=None, target=None):
+                if fullname == 'transformers':
+                    raise ModuleNotFoundError(name=fullname)
+
+        sys.meta_path.insert(0, MissingTransformers())
+        from defuser import convert_model, replace_fused_blocks
+
+        for call, args in ((convert_model, (object(),)), (replace_fused_blocks, ('mixtral',))):
+            try:
+                call(*args)
+            except ModuleNotFoundError as error:
+                assert error.name == 'transformers'
+                assert 'Defuser[transformers]' in str(error)
+            else:
+                raise AssertionError(f'{call.__name__} accepted an unavailable integration')
+    ''')
+    subprocess.run([sys.executable, "-c", script], check=True)
+
+
 def test_runtime_defusion_with_transformers_unavailable():
     script = dedent('''
         import importlib.abc

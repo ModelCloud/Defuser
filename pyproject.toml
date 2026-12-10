@@ -10,7 +10,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "Defuser"
 version = "0.0.34"
-description = "Model defuser helper for HF Transformers."
+description = "Tensor defusion for PyTorch models with optional Transformers integration."
 readme = "README.md"
 requires-python = ">=3.9"
 license = "Apache-2.0"
@@ -32,9 +32,14 @@ classifiers = [
 ]
 keywords = ["Defuser", "Model", "HF", "Transformers"]
 dependencies = [
+    "logbar>=0.4.16",
+    "packaging",
     "pypcre>=0.2.13",
-    "transformers",
+    "tqdm>=4.60",
 ]
+
+[project.optional-dependencies]
+transformers = ["transformers>=5.3.0"]
 
 [project.urls]
 Homepage = "https://github.com/ModelCloud/Defuser"
