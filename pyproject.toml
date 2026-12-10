@@ -9,7 +9,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "Defuser"
-version = "0.0.34"
+version = "0.0.35"
 description = "Tensor defusion for PyTorch models with optional Transformers integration."
 readme = "README.md"
 requires-python = ">=3.9"
