@@ -15,6 +15,14 @@
 
 ✅ Defuser is designed and CI-tested for `transformers>=5.3.0`, and support is only offered for that version range.
 
+## Installation
+
+In an environment with PyTorch, install `Defuser` for tensor-only operations such as
+`patch_parallel_experts` and `patch_split_gate_up_mlp` in `defuser.modeling.runtime_defusion`.
+
+Install `Defuser[transformers]` to use the `convert_model` and `replace_fused_blocks`
+integration with Hugging Face model classes.
+
 ## 🎯 Purpose
 
 Defuser exists for cases where newer Transformers modeling code optimizes model structure in ways that are good for runtime, but harder for tooling that needs direct access to individual projections.

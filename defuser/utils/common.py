@@ -70,26 +70,36 @@ def env_flag(name: str, default: str | bool | None = "0") -> bool:
     return str(value).strip().lower() in TRUTHFUL
 
 
+def _require_transformers():
+    try:
+        import transformers
+    except ModuleNotFoundError as error:
+        if error.name != "transformers":
+            raise
+        raise ModuleNotFoundError(
+            'Install the Defuser Transformers integration with pip install "Defuser[transformers]".',
+            name="transformers",
+        ) from error
+    return transformers
+
+
 @lru_cache(None)
 def is_transformers_version_greater_or_equal_5():
     """Cache the coarse ``transformers>=5`` capability check used by fast paths."""
-    import transformers
-
+    transformers = _require_transformers()
     return is_version_at_least(transformers.__version__, "5.0.0")
 
 
 def is_supported_transformers_version() -> bool:
     """Return whether the installed transformers version is supported by Defuser's public API."""
-    import transformers
-
+    transformers = _require_transformers()
     return is_version_at_least(transformers.__version__, MIN_SUPPORTED_TRANSFORMERS_VERSION)
 
 
 def warn_if_public_api_transformers_unsupported(api_name: str, logger) -> bool:
     """Emit a single consistent warning when the runtime transformers version is too old."""
-    import transformers
-
-    if is_supported_transformers_version():
+    transformers = _require_transformers()
+    if is_version_at_least(transformers.__version__, MIN_SUPPORTED_TRANSFORMERS_VERSION):
         return False
 
     logger.warning(

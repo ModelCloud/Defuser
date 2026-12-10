@@ -152,8 +152,7 @@ jobs:
       - name: Install
         run: |
           uv pip install pip pytest regex setuptools build wheel -U
-          uv pip install -r requirements.txt
-          uv pip install -v .
+          uv pip install -v '.[transformers]'
 
       - name: Test ${{ matrix.test_script }}
         run: |
